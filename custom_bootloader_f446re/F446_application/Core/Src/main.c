@@ -61,8 +61,8 @@ __attribute__((section(".header")))
 const app_header_t app_header =
 {
     .magic = 0xABCDEFAB,
-    .size = 0,
-    .crc = 0,
+    .size = 9448,
+    .crc = 0xFA65AA10,
     .ota_flag = 0,
     .version = 0
 };
@@ -85,15 +85,15 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  SCB->VTOR=APP_START_ADDR;
+  __enable_irq();
   /* USER CODE END Init */
 
   /* Configure the system clock */
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-SCB->VTOR=APP_START_ADDR;
-__enable_irq();
+
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */

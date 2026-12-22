@@ -93,25 +93,57 @@ int main(void)
 HAL_Delay(500);
 
 HAL_UART_Transmit(&huart1, (uint8_t*)"Inside Bootloader !!\r\n",21,100);
-JumpToApplication();
+int err =bootloader_is_app_valid();
+if (err != 0)
+{
+    HAL_UART_Transmit(&huart1, (uint8_t *)"Failed to Jump!! ", 17, 100);
+
+    switch (err)
+    {
+    case 1:
+        HAL_UART_Transmit(&huart1, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
+        break;
+
+    case 2:
+        HAL_UART_Transmit(&huart1, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
+        break;
+
+    case 3:
+        HAL_UART_Transmit(&huart1, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
+        break;
+
+    case 4:
+        HAL_UART_Transmit(&huart1, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
+        break;
+
+    default:
+        HAL_UART_Transmit(&huart1, (uint8_t *)"ERROR!!\r\n", 9, 100);
+        break;
+    }
+
+    while (1)
+    {
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
+        HAL_Delay(100);
+    }
+}
+    JumpToApplication();
+
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-if(bootloader_is_app_valid()!=0)
-{
-	HAL_UART_Transmit(&huart1, (uint8_t*)"Failed to Jump!!\r\n",18,100);
+
   while (1)
   {
     /* USER CODE END WHILE */
 
-	  HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
-	  HAL_Delay(500);
+
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
-}
+
 }
 /**
   * @brief System Clock Configuration
