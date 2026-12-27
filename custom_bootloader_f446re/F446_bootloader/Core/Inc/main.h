@@ -28,7 +28,10 @@ extern "C" {
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
+#define APP_HEADER_SECTOR  FLASH_SECTOR_2
 
+#define APP_START_SECTOR   FLASH_SECTOR_3
+#define APP_END_SECTOR     FLASH_SECTOR_7
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 

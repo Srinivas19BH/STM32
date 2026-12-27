@@ -8,7 +8,7 @@
 #ifndef INC_APP_HEADER_H_
 #define INC_APP_HEADER_H_
 #include "flash_layout.h"
-
+#define APP_MAGIC  0xABCDEFAB
 typedef struct
 {
 	uint32_t ota_flag;

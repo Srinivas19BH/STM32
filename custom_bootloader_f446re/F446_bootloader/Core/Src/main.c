@@ -22,6 +22,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include"bl_jump.h"
+#include "bl_ota.h"
+#include "ota_image.h"
+#include "string.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -40,7 +43,7 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-UART_HandleTypeDef huart1;
+UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 
@@ -49,14 +52,30 @@ UART_HandleTypeDef huart1;
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
-static void MX_USART1_UART_Init(void);
+static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static uint32_t mem_base = 0;
+static uint32_t mem_cursor = 0;
+static uint32_t ota_image_total_size = 16;  // OTA header size
+void ota_mem_set_total_size(uint32_t size)
+{
+    ota_image_total_size = size;
+}
+int ota_read_mem(uint8_t *buf, uint32_t len)
+{
+    if (mem_cursor + len > ota_image_total_size)
+        return -1;
 
+    memcpy(buf, &ota_image_bin[mem_base + mem_cursor], len);
+
+    mem_cursor += len;
+    return 0;
+}
 /* USER CODE END 0 */
 
 /**
@@ -88,36 +107,65 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_USART1_UART_Init();
+  MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 HAL_Delay(500);
 
-HAL_UART_Transmit(&huart1, (uint8_t*)"Inside Bootloader !!\r\n",21,100);
+HAL_UART_Transmit(&huart2, (uint8_t*)"Inside Bootloader !!\r\n",22,100);
+
+if (check_ota_request() == 0)
+{
+    HAL_UART_Transmit(&huart2,(uint8_t *)"OTA Requested... Flashing..\r\n", 29, 100);
+
+    ota_stream_t stream =
+        {
+            .read = ota_read_mem,
+            .set_total_size = ota_mem_set_total_size
+        };
+
+        bl_ota_ctx_t ctx;
+
+        if (bl_ota_run(&ctx, &stream) != 0)
+        {
+        	HAL_UART_Transmit(&huart2, (uint8_t *)"OTA Failed ...\n", 14, 100);
+            while (1)
+            {
+                HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_4);
+                HAL_Delay(500);
+            }
+        }
+
+        else
+        {
+        	HAL_UART_Transmit(&huart2, (uint8_t *)"OTA Flashed Successfully, Jumping to app...\n", 14, 100);
+        }
+}
 int err =bootloader_is_app_valid();
+
 if (err != 0)
 {
-    HAL_UART_Transmit(&huart1, (uint8_t *)"Failed to Jump!! ", 17, 100);
+    HAL_UART_Transmit(&huart2, (uint8_t *)"Failed to Jump!! ", 17, 100);
 
     switch (err)
     {
     case 1:
-        HAL_UART_Transmit(&huart1, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
+        HAL_UART_Transmit(&huart2, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
         break;
 
     case 2:
-        HAL_UART_Transmit(&huart1, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
+        HAL_UART_Transmit(&huart2, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
         break;
 
     case 3:
-        HAL_UART_Transmit(&huart1, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
+        HAL_UART_Transmit(&huart2, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
         break;
 
     case 4:
-        HAL_UART_Transmit(&huart1, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
+        HAL_UART_Transmit(&huart2, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
         break;
 
     default:
-        HAL_UART_Transmit(&huart1, (uint8_t *)"ERROR!!\r\n", 9, 100);
+        HAL_UART_Transmit(&huart2, (uint8_t *)"ERROR!!\r\n", 9, 100);
         break;
     }
 
@@ -139,12 +187,11 @@ if (err != 0)
   {
     /* USER CODE END WHILE */
 
-
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
-
 }
+
 /**
   * @brief System Clock Configuration
   * @retval None
@@ -187,35 +234,35 @@ void SystemClock_Config(void)
 }
 
 /**
-  * @brief USART1 Initialization Function
+  * @brief USART2 Initialization Function
   * @param None
   * @retval None
   */
-static void MX_USART1_UART_Init(void)
+static void MX_USART2_UART_Init(void)
 {
 
-  /* USER CODE BEGIN USART1_Init 0 */
+  /* USER CODE BEGIN USART2_Init 0 */
 
-  /* USER CODE END USART1_Init 0 */
+  /* USER CODE END USART2_Init 0 */
 
-  /* USER CODE BEGIN USART1_Init 1 */
+  /* USER CODE BEGIN USART2_Init 1 */
 
-  /* USER CODE END USART1_Init 1 */
-  huart1.Instance = USART1;
-  huart1.Init.BaudRate = 115200;
-  huart1.Init.WordLength = UART_WORDLENGTH_8B;
-  huart1.Init.StopBits = UART_STOPBITS_1;
-  huart1.Init.Parity = UART_PARITY_NONE;
-  huart1.Init.Mode = UART_MODE_TX_RX;
-  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
-  if (HAL_UART_Init(&huart1) != HAL_OK)
+  /* USER CODE END USART2_Init 1 */
+  huart2.Instance = USART2;
+  huart2.Init.BaudRate = 115200;
+  huart2.Init.WordLength = UART_WORDLENGTH_8B;
+  huart2.Init.StopBits = UART_STOPBITS_1;
+  huart2.Init.Parity = UART_PARITY_NONE;
+  huart2.Init.Mode = UART_MODE_TX_RX;
+  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart2) != HAL_OK)
   {
     Error_Handler();
   }
-  /* USER CODE BEGIN USART1_Init 2 */
+  /* USER CODE BEGIN USART2_Init 2 */
 
-  /* USER CODE END USART1_Init 2 */
+  /* USER CODE END USART2_Init 2 */
 
 }
 

@@ -11,7 +11,7 @@
 #include "app_header.h"
 #include "crc32.h"
 
-#define APP_MAGIC  0xABCDEFAB
+
 typedef void (*pFunction)(void);
 
 void JumpToApplication(void)
