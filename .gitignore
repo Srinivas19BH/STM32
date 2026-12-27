@@ -9,6 +9,7 @@
 !/HAL/
 !/RTOS/
 
+!/custom_bootloader_f446re/
 !/.gitignore
 
 # Ignore STM32CubeIDE generated folders
