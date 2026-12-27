@@ -7,6 +7,8 @@
 !/Arduino/
 !/CMSIS/
 !/HAL/
+!/RTOS/
+
 !/.gitignore
 
 # Ignore STM32CubeIDE generated folders
